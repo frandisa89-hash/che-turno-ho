@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Che Turno Ho">
+<link rel="manifest" href="manifest.json">
+<title>Che Turno Ho</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#0f1117; --bg2:#171923; --bg3:#1e2433; --card:#1a2030;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+  --accent:#e8ff47; --accent2:#47ffe8; --accent3:#ff6b47;
+  --text:#f0f4ff; --text2:#8892aa; --text3:#4a5568;
+  --success:#47ff9c; --warn:#ffb347; --danger:#ff4747;
+  --r:12px; --r2:18px;
+  --mono:'Space Mono',monospace; --sans:'Syne',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto}
+
+/* HEADER */
+.hdr{padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--bg);z-index:10;flex-shrink:0}
+.logo{font-weight:800;font-size:17px;letter-spacing:-.5px;display:flex;align-items:center;gap:7px}
+.logo-dot{color:var(--accent)}
+.hdr-badge{font-family:var(--mono);font-size:10px;padding:3px 9px;background:var(--bg3);border:1px solid var(--border2);border-radius:20px;color:var(--text2);max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* NAV */
+.nav{display:flex;background:var(--bg2);border-top:1px solid var(--border);z-index:10;flex-shrink:0}
+.nb{flex:1;border:none;background:none;cursor:pointer;padding:9px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text3);font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;transition:color .15s;position:relative}
+.nb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nb.active{color:var(--accent)}
+.nb.active::after{content:'';position:absolute;top:0;left:15%;right:15%;height:2px;background:var(--accent);border-radius:0 0 3px 3px}
+
+/* SCREENS */
+.screens{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.sc{display:none;padding:18px;animation:fadeIn .18s ease}
+.sc.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-bottom:12px}
+.clabel{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,#12201a 0%,#0f1825 100%);border:1px solid rgba(232,255,71,.15);border-radius:var(--r2);padding:20px 20px 18px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50px;right:-50px;width:160px;height:160px;background:radial-gradient(circle,rgba(232,255,71,.06) 0%,transparent 70%);pointer-events:none}
+.hero-label{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:4px}
+.hero-name{font-weight:800;font-size:21px;letter-spacing:-.5px;margin-bottom:14px;line-height:1.1}
+.hero-shift{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.shift-badge{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:40px;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.5px}
+.sb-reparto{background:rgba(255,179,71,.12);color:var(--warn);border:1px solid rgba(255,179,71,.3)}
+.sb-ps{background:rgba(255,107,71,.12);color:var(--accent3);border:1px solid rgba(255,107,71,.3)}
+.sb-amb{background:rgba(71,255,232,.1);color:var(--accent2);border:1px solid rgba(71,255,232,.25)}
+.sb-dh{background:rgba(147,112,219,.12);color:#b89eff;border:1px solid rgba(147,112,219,.3)}
+.sb-ferie{background:rgba(71,255,156,.1);color:var(--success);border:1px solid rgba(71,255,156,.25)}
+.sb-altro{background:rgba(232,255,71,.1);color:var(--accent);border:1px solid rgba(232,255,71,.25)}
+.sb-libero{background:rgba(74,85,104,.2);color:var(--text3);border:1px solid var(--border2)}
+/* versione compatta per la griglia */
+.shift-badge.sm{font-size:10px;padding:4px 10px;gap:5px}
+
+/* WEEK STRIP */
+.wstrip{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.wstrip::-webkit-scrollbar{display:none}
+.dc{flex-shrink:0;width:46px;background:var(--bg3);border:1px solid var(--border);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:all .12s;padding:8px 4px}
+.dc.today{border-color:rgba(232,255,71,.4);background:rgba(232,255,71,.04)}
+.dc.sel{border-color:var(--accent);background:rgba(232,255,71,.09)}
+.dc.has-shift .ddot{background:var(--accent)}
+.day-name{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase}
+.day-num{font-family:var(--mono);font-size:15px;font-weight:700;line-height:1}
+.ddot{width:5px;height:5px;border-radius:50%;background:var(--border2);transition:background .15s}
+.dc.today .day-num{color:var(--accent)}
+
+/* TEAM ROW */
+.trow{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:11px 14px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:700;flex-shrink:0;letter-spacing:0}
+.c0{background:rgba(232,255,71,.15);color:var(--accent)}
+.c1{background:rgba(71,255,232,.15);color:var(--accent2)}
+.c2{background:rgba(255,107,71,.15);color:var(--accent3)}
+.c3{background:rgba(147,112,219,.15);color:#b89eff}
+.c4{background:rgba(71,255,156,.15);color:var(--success)}
+.c5{background:rgba(255,179,71,.15);color:var(--warn)}
+
+/* UPLOAD */
+.uzone{border:2px dashed var(--border2);border-radius:var(--r2);padding:30px 18px;text-align:center;cursor:pointer;transition:all .18s;background:var(--bg2);margin-bottom:14px}
+.uzone:hover,.uzone.drag{border-color:var(--accent);background:rgba(232,255,71,.03)}
+.uzone input{display:none}
+
+/* FILE ITEMS */
+.fitem{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:7px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .15s}
+.fitem:hover{border-color:var(--border2)}
+.fitem.active{border-color:rgba(232,255,71,.4);background:rgba(232,255,71,.03)}
+.ficon{width:36px;height:36px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.fname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmeta{font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:2px}
+.abadge{font-family:var(--mono);font-size:9px;padding:3px 8px;background:rgba(232,255,71,.12);color:var(--accent);border:1px solid rgba(232,255,71,.3);border-radius:20px;text-transform:uppercase;flex-shrink:0}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;cursor:pointer;font-family:var(--sans);font-weight:600;border-radius:var(--r);transition:all .13s}
+.btn-p{background:var(--accent);color:#0f1117;padding:12px 18px;font-size:14px;width:100%}
+.btn-p:hover{background:#f0ff6a;transform:translateY(-1px)}
+.btn-p:active{transform:scale(.98)}
+.btn-s{background:var(--bg3);color:var(--text);border:1px solid var(--border2);padding:8px 12px;font-size:12px}
+.btn-d{background:rgba(255,71,71,.1);color:var(--danger);border:1px solid rgba(255,71,71,.25);padding:7px 11px;font-size:11px;border-radius:8px}
+.btn-d:hover{background:rgba(255,71,71,.2)}
+
+/* INPUTS */
+.ig{margin-bottom:12px}
+.ilabel{font-family:var(--mono);font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;display:block}
+.inp{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:11px 13px;color:var(--text);font-family:var(--sans);font-size:14px;outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--accent)}
+.inp::placeholder{color:var(--text3)}
+select.inp{cursor:pointer;appearance:none}
+
+/* SETTINGS ROWS */
+.srow{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:none}
+.toggle{width:42px;height:22px;background:var(--bg3);border:1px solid var(--border2);border-radius:11px;position:relative;cursor:pointer;transition:all .18s;flex-shrink:0}
+.toggle.on{background:rgba(232,255,71,.2);border-color:rgba(232,255,71,.4)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;background:var(--text3);border-radius:50%;transition:all .18s}
+.toggle.on::after{transform:translateX(20px);background:var(--accent)}
+
+/* QUERY */
+.qform{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-bottom:12px}
+.qresult{background:rgba(71,255,156,.04);border:1px solid rgba(71,255,156,.15);border-radius:var(--r2);padding:16px;display:none}
+.qresult.show{display:block;animation:fadeIn .2s ease}
+.qrow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.qrow:last-child{border-bottom:none;padding-bottom:0}
+.qdate-sep{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:8px 0 4px}
+
+/* INSTALL BANNER */
+.ibanner{background:linear-gradient(135deg,rgba(232,255,71,.07),rgba(71,255,232,.04));border:1px solid rgba(232,255,71,.15);border-radius:var(--r2);padding:14px;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px}
+
+/* EMPTY */
+.empty{text-align:center;padding:32px 16px}
+.empty-icon{font-size:40px;margin-bottom:10px;opacity:.4}
+.empty-title{font-size:14px;font-weight:700;color:var(--text2);margin-bottom:5px}
+.empty-sub{font-family:var(--mono);font-size:10px;color:var(--text3);line-height:1.8}
+
+/* TOASTS */
+#tc{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:7px;width:calc(100% - 28px);max-width:440px;pointer-events:none}
+.toast{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:12px 14px;display:flex;align-items:flex-start;gap:10px;animation:toastIn .28s cubic-bezier(.34,1.56,.64,1);pointer-events:all;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.toast.success{border-color:rgba(71,255,156,.3)}
+.toast.info{border-color:rgba(71,255,232,.3)}
+.toast.warn{border-color:rgba(255,179,71,.3)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.95)}to{opacity:1;transform:none}}
+
+/* SECTION HEADINGS */
+.stitle{font-weight:800;font-size:19px;letter-spacing:-.5px;margin-bottom:3px}
+.ssub{font-family:var(--mono);font-size:11px;color:var(--text2);margin-bottom:16px}
+
+/* SCROLLBAR */
+.screens::-webkit-scrollbar{width:3px}
+.screens::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* DESKTOP */
+@media(min-width:640px){
+  body{background:#07090f;display:flex;align-items:center;justify-content:center}
+  #app{border:1px solid var(--border2);border-radius:28px;height:780px;max-height:90vh;box-shadow:0 40px 100px rgba(0,0,0,.7)}
+}
+
+/* ── CALENDAR PICKER ── */
+.cal-trigger{display:flex;align-items:center;gap:9px;width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:11px 13px;color:var(--text);font-family:var(--sans);font-size:14px;cursor:pointer;transition:border-color .15s;user-select:none}
+.cal-trigger:hover{border-color:var(--accent)}
+.cal-drop{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:14px;z-index:50;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.cal-drop.open{display:block;animation:fadeIn .15s ease}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-mlabel{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.5px}
+.cal-nav-btn{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);transition:all .12s}
+.cal-nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:6px}
+.cal-dow span{font-family:var(--mono);font-size:9px;color:var(--text3);text-align:center;padding:3px 0;text-transform:uppercase}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-cell{font-family:var(--mono);font-size:12px;font-weight:700;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;color:var(--text2);transition:all .1s;border:1px solid transparent;position:relative}
+.cal-cell:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+.cal-cell.today{color:var(--accent);border-color:rgba(232,255,71,.3)}
+.cal-cell.sel{background:var(--accent)!important;color:#0f1117!important;border-color:var(--accent)!important}
+.cal-cell.has-shift::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5}
+.cal-cell.sel.has-shift::after{background:#0f1117}
+.cal-cell.other-month{opacity:.25}
+.cal-cell.disabled{opacity:.15;cursor:default;pointer-events:none}
+
+/* ── REVERSE + 6 TAB ── */
+.rev-chip{font-family:var(--mono);font-size:11px;padding:5px 11px;background:var(--bg3);border:1px solid var(--border2);border-radius:20px;color:var(--text2);cursor:pointer;transition:all .12s;user-select:none}
+.rev-chip:hover{background:rgba(232,255,71,.1);border-color:rgba(232,255,71,.35);color:var(--accent)}
+.nb{font-size:9px!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hdr">
+    <div class="logo"><span class="logo-dot">●</span> Che Turno Ho</div>
+    <div class="hdr-badge" id="badge-file">Nessun file</div>
+  </header>
+
+  <div class="screens">
+
+    <!-- ── HOME ── -->
+    <div class="sc active" id="sc-home">
+      <div class="wstrip" id="wstrip"></div>
+
+      <div class="hero" id="hero">
+        <div class="hero-label" id="hero-label">—</div>
+        <div class="hero-name" id="hero-name">Seleziona nome in Config</div>
+        <div class="hero-shift" id="hero-shift">
+          <span class="shift-badge sb-libero">— Carica un file</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="clabel">Squadra · turni del giorno</div>
+        <div id="team-grid">
+          <div class="empty">
+            <div class="empty-icon">📋</div>
+            <div class="empty-title">Nessun dato</div>
+            <div class="empty-sub">Carica il file .ods nella sezione File</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── FILE ── -->
+    <div class="sc" id="sc-file">
+      <div class="stitle">File turni</div>
+      <div class="ssub">Carica · mantieni più mesi · tocca per attivare</div>
+
+      <div class="uzone" id="uzone" onclick="document.getElementById('fi').click()">
+        <input type="file" id="fi" accept=".ods,.xlsx,.xls,.csv">
+        <div style="font-size:34px;margin-bottom:9px">📊</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">Carica file turni</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text2)">.ods · .xlsx · .xls · .csv · trascina qui</div>
+      </div>
+
+      <div id="file-list"></div>
+
+      <div class="card" style="margin-top:4px">
+        <div class="clabel">Formato supportato</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text2);line-height:2.1">
+          <span style="color:var(--accent)">Riga 1</span> → date in orizzontale<br>
+          <span style="color:var(--accent)">Colonna A</span> → nomi dipendenti<br>
+          <span style="color:var(--accent)">Celle</span> → sigla turno (MR, PR, MPS, AMBEPI…)<br>
+          <span style="color:var(--accent)">Cella vuota</span> → riposo
+        </div>
+      </div>
+    </div>
+
+    <!-- ── UTENTI ── -->
+    <div class="sc" id="sc-users">
+      <div class="stitle">Utenti</div>
+      <div class="ssub">Rilevati dal file · o aggiungi manualmente</div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="clabel">Aggiungi dipendente</div>
+        <div class="ig">
+          <input class="inp" id="new-user" type="text" placeholder="Nome Cognome" autocomplete="off">
+        </div>
+        <button class="btn btn-p" onclick="addUser()">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Aggiungi
+        </button>
+      </div>
+
+      <div class="clabel" style="margin-bottom:7px">Dipendenti</div>
+      <div id="user-list"></div>
+    </div>
+
+    <!-- ── CERCA ── -->
+    <div class="sc" id="sc-query">
+      <div class="stitle">Cerca turno</div>
+      <div class="ssub">Consulta il turno di chiunque · qualsiasi giorno</div>
+
+      <div class="qform">
+        <div class="ig">
+          <label class="ilabel">Dipendente</label>
+          <select class="inp" id="q-who"><option value="tutti">— Tutti —</option></select>
+        </div>
+        <div class="ig" style="position:relative">
+          <label class="ilabel">Giorno</label>
+          <div class="cal-trigger" id="cal-trigger" onclick="toggleCal()">
+            <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span id="cal-label">Domani</span>
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;margin-left:auto;flex-shrink:0;opacity:.5"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+          <div class="cal-drop" id="cal-drop">
+            <div class="cal-nav">
+              <button class="cal-nav-btn" onclick="calPrev(event)">
+                <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <span class="cal-mlabel" id="cal-mlabel"></span>
+              <button class="cal-nav-btn" onclick="calNext(event)">
+                <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div class="cal-dow"><span>Lu</span><span>Ma</span><span>Me</span><span>Gi</span><span>Ve</span><span>Sa</span><span>Do</span></div>
+            <div class="cal-grid" id="cal-grid"></div>
+          </div>
+        </div>
+        <button class="btn btn-p" onclick="runQuery()">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Cerca
+        </button>
+      </div>
+
+      <div class="qresult" id="qresult"></div>
+    </div>
+
+    <!-- ── CONFIG ── -->
+    <div class="sc" id="sc-settings">
+      <div class="stitle">Configurazione</div>
+      <div class="ssub">Profilo e notifiche</div>
+
+      <div class="ibanner" id="ibanner" style="display:none">
+        <div style="font-size:26px;flex-shrink:0">📲</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:3px">Installa l'app</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text2);line-height:1.6">Aggiungi alla schermata home per notifiche e uso offline</div>
+        </div>
+        <button class="btn btn-s" onclick="installApp()" style="align-self:center;flex-shrink:0;margin-left:4px">Installa</button>
+      </div>
+
+      <div class="card">
+        <div class="clabel">Il mio profilo</div>
+        <div class="ig" style="margin-bottom:0">
+          <label class="ilabel">Il mio nome (visualizzato in home)</label>
+          <select class="inp" id="my-user" onchange="saveMyUser()"><option value="">— Seleziona —</option></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="clabel">Notifiche push</div>
+        <div class="srow">
+          <div>
+            <div style="font-size:14px;font-weight:600">Promemoria serale</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:2px">Notifica con il turno di domani</div>
+          </div>
+          <div class="toggle" id="ntog" onclick="toggleNotif()"></div>
+        </div>
+        <div class="srow" style="border:none">
+          <div style="font-size:13px;font-weight:600">Orario notifica</div>
+          <input type="time" class="inp" id="ntime" value="20:00" onchange="saveSettings()"
+                 style="width:auto;padding:6px 10px;font-size:13px;font-family:var(--mono);color-scheme:dark">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="clabel">Dati</div>
+        <div class="srow" style="border:none">
+          <div>
+            <div style="font-size:13px;font-weight:600">Reset completo</div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:2px">Elimina tutti i file e le impostazioni</div>
+          </div>
+          <button class="btn btn-d" onclick="clearAll()">Reset</button>
+        </div>
+      </div>
+
+      <div style="text-align:center;padding:20px 0 8px;font-family:var(--mono);font-size:10px;color:var(--text3)">
+        Che Turno Ho v2.1 · PWA · dati salvati localmente
+      </div>
+    </div>
+
+
+    <!-- ── INVERSO ── -->
+    <div class="sc" id="sc-reverse">
+      <div class="stitle">Ricerca inversa</div>
+      <div class="ssub">Data + sigla → chi lavora quel giorno?</div>
+      <div class="qform">
+        <div class="ig" style="position:relative">
+          <label class="ilabel">Giorno</label>
+          <div class="cal-trigger" id="rev-cal-trigger" onclick="toggleRevCal()">
+            <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span id="rev-cal-label">Oggi</span>
+            <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;margin-left:auto;flex-shrink:0;opacity:.5"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+          <div class="cal-drop" id="rev-cal-drop">
+            <div class="cal-nav">
+              <button class="cal-nav-btn" onclick="revCalPrev(event)">
+                <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <span class="cal-mlabel" id="rev-cal-mlabel"></span>
+              <button class="cal-nav-btn" onclick="revCalNext(event)">
+                <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div class="cal-dow"><span>Lu</span><span>Ma</span><span>Me</span><span>Gi</span><span>Ve</span><span>Sa</span><span>Do</span></div>
+            <div class="cal-grid" id="rev-cal-grid"></div>
+          </div>
+        </div>
+        <div class="ig">
+          <label class="ilabel">Sigla turno</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="inp" id="rev-sigla" type="text" placeholder="es. MR, PPS, AMBEPI…"
+                   autocomplete="off" autocapitalize="characters" style="flex:1"
+                   oninput="this.value=this.value.toUpperCase()">
+            <button class="btn btn-s" onclick="showSigleKnown()" style="white-space:nowrap;padding:11px 12px" title="Mostra sigle disponibili">?</button>
+          </div>
+          <div id="rev-sigla-hints" style="display:none;flex-wrap:wrap;gap:5px;margin-top:6px"></div>
+        </div>
+        <button class="btn btn-p" onclick="runReverse()">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/></svg>
+          Cerca
+        </button>
+      </div>
+      <div class="qresult" id="rev-result"></div>
+    </div>
+
+  </div><!-- /screens -->
+
+  <nav class="nav">
+    <button class="nb active" onclick="goNav('home',this)">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
+    </button>
+    <button class="nb" onclick="goNav('file',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>File
+    </button>
+    <button class="nb" onclick="goNav('users',this)">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Utenti
+    </button>
+    <button class="nb" onclick="goNav('query',this)">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Cerca
+    </button>
+    <button class="nb" onclick="goNav('reverse',this)">
+      <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>Inverso
+    </button>
+    <button class="nb" onclick="goNav('settings',this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Config
+    </button>
+  </nav>
+</div><!-- /app -->
+
+<div id="tc"></div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════
+//  STATE  –  persiste in localStorage
+// ════════════════════════════════════════════════════
+let S = {
+  files:    [],   // {id, name, uploadedAt, active, data, names, dateRange}
+  users:    [],   // {id, name, color}
+  settings: { myUser:'', notifEnabled:false, notifTime:'20:00' },
+  selDate:  null
+};
+
+function loadS() {
+  try { const s = localStorage.getItem('cth3'); if (s) S = { ...S, ...JSON.parse(s) }; } catch(e) {}
+  if (!S.selDate) S.selDate = today();
+}
+function saveS() {
+  try { localStorage.setItem('cth3', JSON.stringify(S)); } catch(e) {}
+}
+
+// ════════════════════════════════════════════════════
+//  DATE HELPERS
+// ════════════════════════════════════════════════════
+const DAYS   = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+const MONTHS = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+
+function pad(n)  { return n < 10 ? '0'+n : ''+n; }
+function today() { const d = new Date(); return fmtDate(d); }
+function fmtDate(d) { return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; }
+function dateOffset(n) { const d = new Date(); d.setDate(d.getDate()+n); return fmtDate(d); }
+function parseD(s) { const [d,m,y] = s.split('/'); return new Date(+y, +m-1, +d); }
+
+// Converte qualunque valore data → "DD/MM/YYYY" oppure null
+function toDateStr(v) {
+  if (!v && v !== 0) return null;
+
+  // Oggetto Date (SheetJS con cellDates:true restituisce questo per ODS/XLSX)
+  if (v instanceof Date) {
+    if (isNaN(v.getTime())) return null;
+    return fmtDate(v);
+  }
+
+  // Numero seriale Excel (fallback quando cellDates:false)
+  if (typeof v === 'number') {
+    if (v > 40000 && v < 100000) {
+      const d = new Date((v - 25569) * 86400000);
+      return fmtDate(d);
+    }
+    return null;
+  }
+
+  // Stringa
+  const s = String(v).trim();
+  if (!s || s === 'nan' || s === 'NaN') return null;
+
+  // "2026-06-01" o "2026-06-01 00:00:00"
+  const m1 = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m1) return `${m1[3]}/${m1[2]}/${m1[1]}`;
+
+  // "01/06/2026" o "1/6/2026"
+  const m2 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m2) return `${pad(+m2[1])}/${pad(+m2[2])}/${m2[3]}`;
+
+  // Stringa numerica seriale
+  if (/^\d{5}$/.test(s)) {
+    const n = +s;
+    if (n > 40000 && n < 100000) {
+      const d = new Date((n - 25569) * 86400000);
+      return fmtDate(d);
+    }
+  }
+  return null;
+}
+
+// ════════════════════════════════════════════════════
+//  PARSER  –  robusto per ODS/XLSX/CSV
+//
+//  Struttura file:
+//    Riga 0  → [vuoto, data1, data2, …]   (Date object da SheetJS)
+//    Riga 1+ → [nome, turno1, turno2, …]
+//    Righe dopo riga 20 (~) = contatori / legende → ignorate
+// ════════════════════════════════════════════════════
+function parseSheet(rawRows) {
+  // rawRows = array di array (output sheet_to_json header:1)
+  if (!rawRows || rawRows.length < 2) return null;
+
+  // 1. Trova la riga delle date: prima riga con ≥ 3 valori che si convertono in data
+  let dateRow = -1;
+  for (let r = 0; r < Math.min(8, rawRows.length); r++) {
+    let hits = 0;
+    for (let c = 1; c < rawRows[r].length; c++) {
+      if (toDateStr(rawRows[r][c]) !== null) hits++;
+    }
+    if (hits >= 3) { dateRow = r; break; }
+  }
+  if (dateRow === -1) return null;
+
+  // 2. Mappa colonna → "DD/MM/YYYY"
+  const col2date = {};
+  for (let c = 1; c < rawRows[dateRow].length; c++) {
+    const ds = toDateStr(rawRows[dateRow][c]);
+    if (ds) col2date[c] = ds;
+  }
+
+  const allDates = [...new Set(Object.values(col2date))].sort((a,b) => parseD(a)-parseD(b));
+  const data  = {};  // { "DD/MM/YYYY": { "Nome": "SIGLA" } }
+  const names = [];  // ordine di comparsa
+
+  // Parole chiave per righe-sezione da saltare
+  const SKIP_KW = ['TURNAZIONE','LEGENDA','TOTALE','GUARDIE DA','FESTIVIT'];
+
+  for (let r = dateRow + 1; r < rawRows.length; r++) {
+    const row  = rawRows[r];
+    const raw0 = row[0];
+
+    // Salta righe vuote
+    if (raw0 === null || raw0 === undefined || raw0 === '') continue;
+    const name = String(raw0).trim();
+    if (!name || name === 'nan' || name === 'NaN') continue;
+
+    // Salta righe con solo numeri (contatori)
+    if (/^\d+$/.test(name)) continue;
+
+    // Salta righe di intestazione sezione (testo lungo o keyword nota)
+    if (name.length > 30) continue;
+    if (SKIP_KW.some(k => name.toUpperCase().includes(k))) continue;
+
+    // La riga deve avere almeno 1 cella con sigla turno valida
+    let hasAny = false;
+    for (let c = 1; c < row.length; c++) {
+      if (!col2date[c]) continue;
+      const sv = cleanSigla(row[c]);
+      if (sv) { hasAny = true; break; }
+    }
+    if (!hasAny) continue;
+
+    // Aggiungi il nome (evita duplicati mantenendo ordine)
+    if (!names.includes(name)) names.push(name);
+
+    // Salva i turni
+    for (let c = 1; c < row.length; c++) {
+      const date = col2date[c];
+      if (!date) continue;
+      const sv = cleanSigla(row[c]);
+      if (!sv) continue;
+      if (!data[date]) data[date] = {};
+      data[date][name] = sv;
+    }
+  }
+
+  if (names.length === 0) return null;
+
+  return {
+    data,
+    names,
+    dates:     allDates,
+    dateRange: allDates.length > 0
+      ? `${allDates[0]} – ${allDates[allDates.length-1]}`
+      : ''
+  };
+}
+
+// Pulisce il valore di una cella e restituisce la sigla, o null se da ignorare
+function cleanSigla(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return null;   // numero puro = contatore
+  const s = String(v).trim();
+  if (!s || s === 'nan' || s === 'NaN') return null;
+  if (/^\d+$/.test(s)) return null;          // numero stringa = contatore
+  if (s.startsWith('Err:')) return null;     // formula errata di LibreOffice
+  // SAB / DOM da soli = riposo, non mostrare
+  if (s === 'SAB' || s === 'DOM' || s === 'SABATO' || s === 'DOMENICA') return null;
+  return s;
+}
+
+// ════════════════════════════════════════════════════
+//  SHIFT BADGE  –  mostra la sigla originale,
+//                  colore in base alla categoria
+// ════════════════════════════════════════════════════
+function shiftClass(sig) {
+  if (!sig) return 'sb-libero';
+  const u = sig.toUpperCase();
+  if (u === 'MR' || u.startsWith('MR '))                  return 'sb-reparto';
+  if (u === 'PR' || u.startsWith('PR '))                  return 'sb-reparto';
+  if (u === 'MPS' || u.startsWith('MPS'))                 return 'sb-ps';
+  if (u === 'PPS' || u.startsWith('PPS'))                 return 'sb-ps';
+  if (u === 'DH'  || u.startsWith('DH+') || u.startsWith('DH ')) return 'sb-dh';
+  if (u.startsWith('AMB'))                                return 'sb-amb';
+  if (u.includes('FERIE'))                                return 'sb-ferie';
+  if (u.includes('FEST'))                                 return 'sb-ferie';
+  return 'sb-altro';
+}
+
+function makeBadge(sig, small) {
+  if (!sig || !sig.trim()) {
+    return small
+      ? `<span class="shift-badge sb-libero sm">—</span>`
+      : `<span class="shift-badge sb-libero">— Libero</span>`;
+  }
+  const cls = shiftClass(sig);
+  const label = sig.length > 16 && small ? sig.slice(0,14)+'…' : sig;
+  return `<span class="shift-badge ${cls}${small?' sm':''}" title="${sig}">${label}</span>`;
+}
+
+// ════════════════════════════════════════════════════
+//  FILE UPLOAD
+// ════════════════════════════════════════════════════
+document.getElementById('fi').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (f) processFile(f);
+  e.target.value = '';
+});
+
+const UZ = document.getElementById('uzone');
+UZ.addEventListener('dragover',  e => { e.preventDefault(); UZ.classList.add('drag'); });
+UZ.addEventListener('dragleave', ()  => UZ.classList.remove('drag'));
+UZ.addEventListener('drop', e => {
+  e.preventDefault(); UZ.classList.remove('drag');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+
+function processFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  showToast('info', '⏳ Lettura in corso…', file.name.slice(0,40));
+
+  const reader = new FileReader();
+  reader.onerror = () => showToast('warn', '⚠️ Errore lettura', 'Il file non è leggibile');
+
+  reader.onload = e => {
+    try {
+      let rawRows;
+
+      if (ext === 'csv') {
+        // CSV: split manuale
+        const text = e.target.result;
+        rawRows = text.trim().split('\n').map(line =>
+          line.split(/[,;]/).map(c => c.trim().replace(/^"|"$/g, ''))
+        );
+      } else {
+        // ODS / XLSX / XLS
+        // cellDates:true → SheetJS converte le date in oggetti Date JS
+        const wb = XLSX.read(e.target.result, {
+          type: 'array',
+          cellDates: true,   // <-- cruciale per ODS
+          raw: true          // mantieni i valori originali nelle celle non-data
+        });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        rawRows = XLSX.utils.sheet_to_json(ws, {
+          header: 1,
+          defval: '',
+          raw: true          // mantieni Date objects e numeri
+        });
+      }
+
+      const parsed = parseSheet(rawRows);
+
+      if (!parsed) {
+        showToast('warn', '⚠️ Formato non riconosciuto',
+          'Riga 1 = date, Colonna A = nomi, celle = sigle turno');
+        return;
+      }
+
+      const id = 'f_' + Date.now();
+      S.files.push({
+        id,
+        name:       file.name.replace(/\.(ods|xlsx|xls|csv)$/i, ''),
+        uploadedAt: new Date().toLocaleDateString('it-IT'),
+        active:     false,
+        data:       parsed.data,
+        names:      parsed.names,
+        dateRange:  parsed.dateRange
+      });
+
+      if (S.files.length === 1) activateFile(id, true);
+      else saveS();
+
+      autoExtractUsers(parsed.names);
+      renderFiles();
+      showToast('success', '✅ Caricato',
+        `${parsed.names.length} dipendenti · ${parsed.dates.length} giorni`);
+
+    } catch (err) {
+      console.error(err);
+      showToast('warn', '⚠️ Errore', err.message.slice(0, 80));
+    }
+  };
+
+  if (ext === 'csv') reader.readAsText(file, 'utf-8');
+  else               reader.readAsArrayBuffer(file);
+}
+
+function activateFile(id, skipRender) {
+  S.files.forEach(f => f.active = (f.id === id));
+  saveS();
+  if (!skipRender) { renderFiles(); renderHome(); }
+}
+
+function deleteFile(id) {
+  S.files = S.files.filter(f => f.id !== id);
+  if (S.files.length > 0 && !S.files.find(f => f.active))
+    S.files[0].active = true;
+  saveS(); renderFiles(); renderHome();
+  showToast('info', '🗑 File rimosso', '');
+}
+
+function renderFiles() {
+  const el = document.getElementById('file-list');
+  if (!S.files.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📁</div><div class="empty-title">Nessun file</div><div class="empty-sub">Carica il tuo .ods o .xlsx con i turni mensili</div></div>';
+    return;
+  }
+  el.innerHTML = '';
+  [...S.files].reverse().forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'fitem' + (f.active ? ' active' : '');
+    d.innerHTML =
+      `<div class="ficon">📊</div>` +
+      `<div style="flex:1;min-width:0">` +
+        `<div class="fname">${f.name}</div>` +
+        `<div class="fmeta">${f.uploadedAt}${f.dateRange ? ' · ' + f.dateRange : ''} · ${(f.names||[]).length} dip.</div>` +
+      `</div>` +
+      (f.active
+        ? `<span class="abadge">Attivo</span>`
+        : `<button class="btn btn-s" style="font-size:11px;padding:6px 11px" onclick="activateFile('${f.id}');event.stopPropagation()">Attiva</button>`) +
+      `<button class="btn btn-d" style="margin-left:5px" onclick="deleteFile('${f.id}');event.stopPropagation()">✕</button>`;
+    d.onclick = () => { if (!f.active) activateFile(f.id); };
+    el.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  USERS
+// ════════════════════════════════════════════════════
+function activeFileUsers() {
+  const af = S.files.find(f => f.active);
+  if (!af || !af.names) return [];
+  return af.names.map((name, i) => ({ name, color: i % 6 }));
+}
+
+function autoExtractUsers(names) {
+  saveS(); renderUsers(); syncSelects();
+  showToast('info', '👥 Rilevati', names.length + ' dipendenti nel file');
+}
+
+function addUser() {
+  const inp = document.getElementById('new-user');
+  const name = inp.value.trim();
+  if (!name) { showToast('warn', '⚠️', 'Inserisci un nome'); return; }
+  const af = S.files.find(f => f.active);
+  if (!af) { showToast('warn', '⚠️', 'Nessun file attivo'); return; }
+  if (!af.names) af.names = [];
+  if (af.names.includes(name)) { showToast('warn', '⚠️', 'Già presente in questo file'); return; }
+  af.names.push(name);
+  inp.value = '';
+  saveS(); renderUsers(); syncSelects();
+  showToast('success', '✅', name + ' aggiunto');
+}
+
+document.getElementById('new-user').addEventListener('keydown', e => { if (e.key === 'Enter') addUser(); });
+
+function deleteUser(name) {
+  const af = S.files.find(f => f.active);
+  if (!af || !af.names) return;
+  af.names = af.names.filter(n => n !== name);
+  saveS(); renderUsers(); syncSelects();
+}
+
+function renderUsers() {
+  const el    = document.getElementById('user-list');
+  const af    = S.files.find(f => f.active);
+  const users = activeFileUsers();
+  const note  = af
+    ? '<div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:10px;padding:6px 10px;background:rgba(232,255,71,.07);border-radius:8px;border:1px solid rgba(232,255,71,.2)">📂 ' + af.name + '</div>'
+    : '';
+  if (!users.length) {
+    el.innerHTML = note + '<div class="empty"><div class="empty-icon">👤</div><div class="empty-title">Nessun dipendente</div><div class="empty-sub">Carica un file: i nomi vengono rilevati automaticamente</div></div>';
+    return;
+  }
+  el.innerHTML = note;
+  users.forEach(u => {
+    const ini = u.name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+    const d = document.createElement('div');
+    d.className = 'trow';
+    const nm = u.name.replace(/'/g, "\'");
+    d.innerHTML =
+      '<div class="av c' + u.color + '">' + ini + '</div>' +
+      '<div style="flex:1">' +
+        '<div style="font-size:13px;font-weight:600">' + u.name + '</div>' +
+        '<div style="font-family:var(--mono);font-size:10px;color:var(--text2);margin-top:1px">' + (S.settings.myUser === u.name ? '★ Profilo attivo' : 'Dipendente') + '</div>' +
+      '</div>' +
+      '<button class="btn btn-d" onclick="deleteUser(this.dataset.n)" data-n="' + nm + '">✕</button>';
+    el.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  HOME
+// ════════════════════════════════════════════════════
+function renderWeekStrip() {
+  const strip = document.getElementById('wstrip');
+  strip.innerHTML = '';
+  const af = S.files.find(f => f.active);
+
+  for (let i = -1; i <= 11; i++) {
+    const d  = new Date(); d.setDate(d.getDate() + i);
+    const ds = fmtDate(d);
+    const isToday = ds === today();
+    const isSel   = ds === S.selDate;
+    const hasData = af && af.data && af.data[ds] && Object.keys(af.data[ds]).length > 0;
+
+    const chip = document.createElement('div');
+    chip.className = 'dc' + (isToday?' today':'') + (isSel?' sel':'') + (hasData?' has-shift':'');
+    chip.innerHTML =
+      `<span class="day-name">${DAYS[d.getDay()]}</span>` +
+      `<span class="day-num">${d.getDate()}</span>` +
+      `<div class="ddot"></div>`;
+    chip.onclick = () => { S.selDate = ds; saveS(); renderHome(); };
+    strip.appendChild(chip);
+  }
+
+  // scroll verso oggi
+  const tc = Array.from(strip.children).find(c => c.classList.contains('today'));
+  if (tc) tc.scrollIntoView({ inline: 'center', behavior: 'smooth' });
+}
+
+function renderHome() {
+  renderWeekStrip();
+
+  const af   = S.files.find(f => f.active);
+  const date = S.selDate || today();
+  const d    = parseD(date);
+  const isT  = date === today();
+  const isTm = date === dateOffset(1);
+  const lbl  = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+
+  document.getElementById('hero-label').textContent = (isT ? '📅 Oggi · ' : isTm ? '📅 Domani · ' : '📅 ') + lbl;
+
+  const myName = S.settings.myUser;
+  document.getElementById('hero-name').textContent = myName || '→ Imposta nome in Config';
+  document.getElementById('badge-file').textContent = af
+    ? (af.name.length > 17 ? af.name.slice(0,16)+'…' : af.name)
+    : 'Nessun file';
+
+  if (!af || !af.data) {
+    document.getElementById('hero-shift').innerHTML = '<span class="shift-badge sb-libero">— Carica un file</span>';
+    document.getElementById('team-grid').innerHTML  = '<div class="empty"><div class="empty-icon">📋</div><div class="empty-title">Nessun dato</div><div class="empty-sub">Carica un file .ods nella sezione File</div></div>';
+    return;
+  }
+
+  const dayData = af.data[date] || {};
+
+  // Hero: turno personale
+  if (myName) {
+    document.getElementById('hero-shift').innerHTML = makeBadge(dayData[myName] || null, false);
+  } else {
+    document.getElementById('hero-shift').innerHTML = '<span class="shift-badge sb-libero">— Imposta nome in Config —</span>';
+  }
+
+  // Griglia squadra
+  const tg      = document.getElementById('team-grid');
+  const entries = Object.entries(dayData);
+  if (!entries.length) {
+    tg.innerHTML = '<div class="empty"><div class="empty-icon">🗓</div><div class="empty-title">Giorno libero</div><div class="empty-sub">Nessun turno per il ' + date + '</div></div>';
+    return;
+  }
+  tg.innerHTML = '';
+  let ci = 0;
+  entries.forEach(([name, sig]) => {
+    const ini = name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+    const row = document.createElement('div');
+    row.className = 'trow';
+    row.innerHTML =
+      `<div class="av c${ci%6}">${ini}</div>` +
+      `<span style="flex:1;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span>` +
+      makeBadge(sig, true);
+    tg.appendChild(row);
+    ci++;
+  });
+}
+
+// ════════════════════════════════════════════════════
+//  QUERY
+// ════════════════════════════════════════════════════
+function syncSelects() {
+  const users = activeFileUsers();
+  // q-who — solo utenti del file attivo
+  const qw  = document.getElementById('q-who');
+  const qwv = qw.value;
+  qw.innerHTML = '<option value="tutti">— Tutti —</option>';
+  users.forEach(u => {
+    const o = document.createElement('option');
+    o.value = u.name; o.textContent = u.name;
+    qw.appendChild(o);
+  });
+  if (qwv) qw.value = qwv;
+  // my-user — tutti i nomi di tutti i file
+  const mu       = document.getElementById('my-user');
+  const allNames = [...new Set(S.files.flatMap(f => f.names || []))].sort();
+  mu.innerHTML   = '<option value="">— Seleziona —</option>';
+  allNames.forEach(name => {
+    const o = document.createElement('option');
+    o.value = name; o.textContent = name;
+    if (name === S.settings.myUser) o.selected = true;
+    mu.appendChild(o);
+  });
+}
+
+function runQuery() {
+  const who = document.getElementById('q-who').value;
+  const af  = S.files.find(f => f.active);
+  if (!af) { showToast('warn', '⚠️', 'Carica prima un file turni'); return; }
+
+  const dates = calState.selDate ? [calState.selDate] : [dateOffset(1)];
+
+  const names = who === 'tutti' ? activeFileUsers().map(u => u.name) : [who];
+  if (!names.length) { showToast('warn', '⚠️', 'Aggiungi utenti nella sezione Utenti'); return; }
+
+  let html = '';
+  dates.forEach(date => {
+    const dayData = af.data[date] || {};
+    if (dates.length > 1) {
+      const d = parseD(date);
+      html += `<div class="qdate-sep">${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}</div>`;
+    }
+    names.forEach(name => {
+      const sig = dayData[name] || null;
+      html += `<div class="qrow"><span style="font-size:13px;font-weight:600">${name}</span>${makeBadge(sig, true)}</div>`;
+    });
+  });
+
+  const res = document.getElementById('qresult');
+  res.innerHTML = html;
+  res.classList.add('show');
+
+  // notifica in-app
+  if (names.length === 1) {
+    const sig = af.data[dates[0]]?.[names[0]] || 'Libero';
+    sendNotif(`Turno di ${names[0]}`, sig);
+  } else {
+    sendNotif('Turni cercati', `${names.length} dipendenti`);
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════════════
+function saveMyUser() {
+  S.settings.myUser = document.getElementById('my-user').value;
+  saveS(); renderHome(); renderUsers();
+}
+function saveSettings() {
+  S.settings.notifTime = document.getElementById('ntime').value;
+  saveS(); scheduleNotif();
+}
+function toggleNotif() {
+  if (!S.settings.notifEnabled) reqNotifPerm();
+  else {
+    S.settings.notifEnabled = false; saveS();
+    document.getElementById('ntog').classList.remove('on');
+    showToast('info', '🔕 Notifiche disattivate', '');
+  }
+}
+async function reqNotifPerm() {
+  if (!('Notification' in window)) { showToast('warn', '⚠️', 'Notifiche non supportate da questo browser'); return; }
+  const p = await Notification.requestPermission();
+  if (p === 'granted') {
+    S.settings.notifEnabled = true; saveS();
+    document.getElementById('ntog').classList.add('on');
+    showToast('success', '🔔 Notifiche attivate', `Promemoria alle ${S.settings.notifTime}`);
+    scheduleNotif();
+  } else {
+    showToast('warn', '⚠️ Permesso negato', 'Abilita le notifiche nelle impostazioni del browser');
+  }
+}
+function clearAll() {
+  if (!confirm('Cancellare tutti i file e le impostazioni?')) return;
+  S = { files:[], users:[], settings:{myUser:'',notifEnabled:false,notifTime:'20:00'}, selDate:today() };
+  saveS(); renderAll(); showToast('info', '🗑 Reset completato', '');
+}
+
+// ════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════
+//  NOTIFICHE  –  via Service Worker
+// ════════════════════════════════════════════════════
+
+async function swMsg(data) {
+  if (!('serviceWorker' in navigator)) return false;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg || !reg.active) return false;
+    reg.active.postMessage(data);
+    return true;
+  } catch(e) { return false; }
+}
+
+function sendNotif(title, body) {
+  showToast('info', title, body);
+  if (!S.settings.notifEnabled || Notification.permission !== 'granted') return;
+  swMsg({ type: 'SHOW', title, body });
+}
+
+async function scheduleNotif() {
+  if (!S.settings.notifEnabled || !S.settings.notifTime) {
+    swMsg({ type: 'CANCEL' }); return;
+  }
+  if (Notification.permission !== 'granted') return;
+  const name = S.settings.myUser;
+  const af   = S.files.find(f => f.active);
+  const sig  = (name && af) ? (af.data[dateOffset(1)]?.[name] || 'Libero') : null;
+  const body = sig ? name + ': ' + sig : "Apri l\u2019app per vedere il tuo turno";
+  const [h, m] = S.settings.notifTime.split(':').map(Number);
+  const fire = new Date();
+  fire.setHours(h, m, 0, 0);
+  if (fire <= new Date()) fire.setDate(fire.getDate() + 1);
+  await swMsg({ type: 'SCHEDULE', title: '📋 Turno di domani', body, fireAt: fire.getTime() });
+}
+
+//  TOASTS
+// ════════════════════════════════════════════════════
+function showToast(type, title, body) {
+  const c = document.getElementById('tc');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML =
+    `<div style="font-size:18px;flex-shrink:0;margin-top:1px">${type==='success'?'✅':type==='warn'?'⚠️':'ℹ️'}</div>` +
+    `<div><div style="font-size:13px;font-weight:700;margin-bottom:1px">${title}</div>` +
+    (body ? `<div style="font-family:var(--mono);font-size:10px;color:var(--text2)">${body}</div>` : '') +
+    `</div>`;
+  c.appendChild(t);
+  setTimeout(() => {
+    t.style.cssText = 'opacity:0;transform:translateY(-8px);transition:all .28s';
+    setTimeout(() => t.remove(), 280);
+  }, 3500);
+}
+
+// ════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════
+function goNav(name, btn) {
+  document.querySelectorAll('.sc').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.getElementById('sc-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'home')     renderHome();
+  if (name === 'file')     renderFiles();
+  if (name === 'users')    renderUsers();
+  if (name === 'query')    syncSelects();
+  if (name === 'reverse')  { updateRevCalLabel(); showSigleForDate(revCalState.selDate || today()); }
+  if (name === 'settings') {
+    syncSelects();
+    document.getElementById('ntime').value = S.settings.notifTime || '20:00';
+    if (S.settings.notifEnabled) document.getElementById('ntog').classList.add('on');
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  PWA INSTALL
+// ════════════════════════════════════════════════════
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('ibanner').style.display = 'flex';
+});
+async function installApp() {
+  if (!deferredPrompt) { showToast('info', '📲', 'Menu browser → "Aggiungi a schermata home"'); return; }
+  deferredPrompt.prompt();
+  const r = await deferredPrompt.userChoice;
+  if (r.outcome === 'accepted') showToast('success', '✅ Installata!', '');
+  deferredPrompt = null;
+}
+window.addEventListener('appinstalled', () => document.getElementById('ibanner').style.display = 'none');
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+
+// ════════════════════════════════════════════════════
+//  CALENDAR PICKER
+// ════════════════════════════════════════════════════
+const calState = {
+  open:    false,
+  year:    new Date().getFullYear(),
+  month:   new Date().getMonth(),   // 0-based
+  selDate: dateOffset(1)            // default = domani, "DD/MM/YYYY"
+};
+
+const MONTHS_FULL = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno',
+                     'Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+
+function toggleCal() {
+  calState.open = !calState.open;
+  document.getElementById('cal-drop').classList.toggle('open', calState.open);
+  if (calState.open) renderCalGrid();
+  // chiudi cliccando fuori
+  if (calState.open) {
+    setTimeout(() => document.addEventListener('click', closeCal, {once:true, capture:true}), 10);
+  }
+}
+
+function closeCal(e) {
+  const drop = document.getElementById('cal-drop');
+  const trig = document.getElementById('cal-trigger');
+  if (drop && !drop.contains(e.target) && !trig.contains(e.target)) {
+    calState.open = false;
+    drop.classList.remove('open');
+  }
+}
+
+function calPrev(e) {
+  e.stopPropagation();
+  calState.month--;
+  if (calState.month < 0) { calState.month = 11; calState.year--; }
+  renderCalGrid();
+}
+function calNext(e) {
+  e.stopPropagation();
+  calState.month++;
+  if (calState.month > 11) { calState.month = 0; calState.year++; }
+  renderCalGrid();
+}
+
+function renderCalGrid() {
+  document.getElementById('cal-mlabel').textContent =
+    MONTHS_FULL[calState.month] + ' ' + calState.year;
+
+  const af   = S.files.find(f => f.active);
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  const yr = calState.year, mo = calState.month;
+  const firstDay = new Date(yr, mo, 1).getDay();        // 0=Dom
+  const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+  const daysInPrev  = new Date(yr, mo, 0).getDate();
+
+  // Offset per griglia Lun-Dom (0=Lun)
+  const startOffset = (firstDay + 6) % 7;
+
+  // giorni del mese precedente (decorativi)
+  for (let i = startOffset - 1; i >= 0; i--) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    cell.textContent = daysInPrev - i;
+    grid.appendChild(cell);
+  }
+
+  const todayStr = today();
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${pad(d)}/${pad(mo+1)}/${yr}`;
+    const hasShift = af && af.data && af.data[ds] && Object.keys(af.data[ds]).length > 0;
+
+    const cell = document.createElement('div');
+    let cls = 'cal-cell';
+    if (ds === todayStr)          cls += ' today';
+    if (ds === calState.selDate)  cls += ' sel';
+    if (hasShift)                 cls += ' has-shift';
+    cell.className = cls;
+    cell.textContent = d;
+    cell.onclick = (e) => {
+      e.stopPropagation();
+      calState.selDate = ds;
+      // aggiorna label trigger
+      updateCalLabel();
+      // aggiorna cella sel senza re-render completo
+      grid.querySelectorAll('.cal-cell.sel').forEach(c => c.classList.remove('sel'));
+      cell.classList.add('sel');
+      // chiudi dopo breve delay
+      setTimeout(() => {
+        calState.open = false;
+        document.getElementById('cal-drop').classList.remove('open');
+      }, 160);
+    };
+    grid.appendChild(cell);
+  }
+
+  // giorni del mese successivo (decorativi)
+  const total = startOffset + daysInMonth;
+  const remainder = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let d = 1; d <= remainder; d++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    cell.textContent = d;
+    grid.appendChild(cell);
+  }
+}
+
+function updateCalLabel() {
+  const ds = calState.selDate;
+  if (!ds) return;
+  const t  = today();
+  const tm = dateOffset(1);
+  const lbl = document.getElementById('cal-label');
+  if (ds === t)  { lbl.textContent = 'Oggi'; return; }
+  if (ds === tm) { lbl.textContent = 'Domani'; return; }
+  const d = parseD(ds);
+  lbl.textContent = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+
+// ════════════════════════════════════════════════════
+//  SIGLE FILTRATE
+// ════════════════════════════════════════════════════
+const ESCLUDI_SIGLE = new Set([
+  'SAB','DOM','SABATO','DOMENICA','LUNEDI','MARTEDI','MERCOLEDI','GIOVEDI','VENERDI',
+  'GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO',
+  'SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE',
+  'PASQUA','PASQUETTA','FESTIVO'
+]);
+
+function getAllSigle() {
+  const af = S.files.find(f => f.active);
+  if (!af || !af.data) return [];
+  const nomi = new Set((af.names || []).map(n => n.trim().toUpperCase()));
+  const all  = new Set();
+  Object.values(af.data).forEach(day =>
+    Object.values(day).forEach(s => {
+      const st = s.trim();
+      if (!st || /^\d+$/.test(st) || st.startsWith('Err:')) return;
+      if (nomi.has(st.toUpperCase())) return;
+      if (ESCLUDI_SIGLE.has(st.toUpperCase())) return;
+      all.add(st);
+    })
+  );
+  return [...all].sort();
+}
+
+function renderSigleChips(sigle) {
+  const box = document.getElementById('rev-sigla-hints');
+  if (!sigle.length) { box.style.display = 'none'; return; }
+  box.innerHTML = sigle.map(s => '<span class="rev-chip" onclick="selectSigla(this.textContent.trim())">' + s + '</span>').join('');
+  box.style.display = 'flex';
+}
+
+function showSigleForDate(ds) {
+  const af = S.files.find(f => f.active);
+  if (!af || !af.data || !af.data[ds]) { renderSigleChips(getAllSigle()); return; }
+  const nomi  = new Set((af.names || []).map(n => n.trim().toUpperCase()));
+  const sigle = [...new Set(
+    Object.values(af.data[ds]).map(s => s.trim())
+      .filter(s => s && !nomi.has(s.toUpperCase()) && !ESCLUDI_SIGLE.has(s.toUpperCase()) && !/^\d+$/.test(s))
+  )].sort();
+  renderSigleChips(sigle.length ? sigle : getAllSigle());
+}
+
+function showSigleKnown() { renderSigleChips(getAllSigle()); }
+
+function selectSigla(s) {
+  document.getElementById('rev-sigla').value = s;
+  document.getElementById('rev-sigla-hints').style.display = 'none';
+}
+
+// ════════════════════════════════════════════════════
+//  CALENDARIO INVERSO
+// ════════════════════════════════════════════════════
+const revCalState = {
+  open: false, year: new Date().getFullYear(),
+  month: new Date().getMonth(), selDate: today()
+};
+
+function toggleRevCal() {
+  revCalState.open = !revCalState.open;
+  document.getElementById('rev-cal-drop').classList.toggle('open', revCalState.open);
+  if (revCalState.open) renderRevCalGrid();
+  if (revCalState.open) setTimeout(() => document.addEventListener('click', closeRevCal, {once:true, capture:true}), 10);
+}
+function closeRevCal(e) {
+  const drop = document.getElementById('rev-cal-drop');
+  const trig = document.getElementById('rev-cal-trigger');
+  if (drop && !drop.contains(e.target) && !trig.contains(e.target)) {
+    revCalState.open = false; drop.classList.remove('open');
+  }
+}
+function revCalPrev(e) { e.stopPropagation(); revCalState.month--; if (revCalState.month < 0) { revCalState.month = 11; revCalState.year--; } renderRevCalGrid(); }
+function revCalNext(e) { e.stopPropagation(); revCalState.month++; if (revCalState.month > 11) { revCalState.month = 0; revCalState.year++; } renderRevCalGrid(); }
+
+function renderRevCalGrid() {
+  document.getElementById('rev-cal-mlabel').textContent = MONTHS_FULL[revCalState.month] + ' ' + revCalState.year;
+  const af = S.files.find(f => f.active);
+  const grid = document.getElementById('rev-cal-grid');
+  grid.innerHTML = '';
+  const yr = revCalState.year, mo = revCalState.month;
+  const firstDay = new Date(yr, mo, 1).getDay();
+  const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+  const daysInPrev  = new Date(yr, mo, 0).getDate();
+  const startOffset = (firstDay + 6) % 7;
+  for (let i = startOffset - 1; i >= 0; i--) {
+    const c = document.createElement('div'); c.className = 'cal-cell other-month'; c.textContent = daysInPrev - i; grid.appendChild(c);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = pad(d) + '/' + pad(mo+1) + '/' + yr;
+    const hasShift = af && af.data && af.data[ds] && Object.keys(af.data[ds]).length > 0;
+    const cell = document.createElement('div');
+    let cls = 'cal-cell';
+    if (ds === today())            cls += ' today';
+    if (ds === revCalState.selDate) cls += ' sel';
+    if (hasShift)                  cls += ' has-shift';
+    cell.className = cls; cell.textContent = d;
+    cell.onclick = (e) => {
+      e.stopPropagation(); revCalState.selDate = ds;
+      updateRevCalLabel(); showSigleForDate(ds);
+      grid.querySelectorAll('.cal-cell.sel').forEach(c => c.classList.remove('sel'));
+      cell.classList.add('sel');
+      setTimeout(() => { revCalState.open = false; document.getElementById('rev-cal-drop').classList.remove('open'); }, 160);
+    };
+    grid.appendChild(cell);
+  }
+  const rem = (startOffset + daysInMonth) % 7;
+  if (rem > 0) for (let d = 1; d <= 7 - rem; d++) {
+    const c = document.createElement('div'); c.className = 'cal-cell other-month'; c.textContent = d; grid.appendChild(c);
+  }
+}
+
+function updateRevCalLabel() {
+  const ds = revCalState.selDate; if (!ds) return;
+  const lbl = document.getElementById('rev-cal-label');
+  if (ds === today())       { lbl.textContent = 'Oggi'; return; }
+  if (ds === dateOffset(1)) { lbl.textContent = 'Domani'; return; }
+  const d = parseD(ds);
+  lbl.textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+}
+
+// ════════════════════════════════════════════════════
+//  RICERCA INVERSA
+// ════════════════════════════════════════════════════
+function runReverse() {
+  const ds    = revCalState.selDate || today();
+  const sigla = document.getElementById('rev-sigla').value.trim().toUpperCase();
+  const af    = S.files.find(f => f.active);
+  const res   = document.getElementById('rev-result');
+  if (!af)    { showToast('warn', '⚠️', 'Carica prima un file turni'); return; }
+  if (!sigla) { showToast('warn', '⚠️', 'Inserisci una sigla turno'); return; }
+  const dayData = af.data[ds] || {};
+  const matches = Object.entries(dayData).filter(([, shift]) => shift.toUpperCase().includes(sigla));
+  const d   = parseD(ds);
+  const lbl = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  if (!matches.length) {
+    res.innerHTML = '<div style="text-align:center;padding:20px 0"><div style="font-size:32px;margin-bottom:8px">🔍</div><div style="font-size:13px;font-weight:700;color:var(--text2)">Nessuno trovato</div><div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:4px">Nessun dipendente con turno <b style=color:var(--accent)>' + sigla + '</b> il ' + lbl + '</div></div>';
+    res.classList.add('show'); return;
+  }
+  let html = '<div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">' + lbl + ' · ' + sigla + '</div>';
+  matches.forEach(([name, shift], i) => {
+    const ini = name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+    html += '<div class="qrow"><div style="display:flex;align-items:center;gap:10px"><div class="av c' + (i%6) + '" style="width:30px;height:30px;font-size:10px">' + ini + '</div><span style="font-size:13px;font-weight:600">' + name + '</span></div>' + makeBadge(shift, true) + '</div>';
+  });
+  res.innerHTML = html; res.classList.add('show');
+  sendNotif(sigla + ' il ' + d.getDate() + ' ' + MONTHS[d.getMonth()], matches.map(([n]) => n).join(', '));
+}
+
+// ════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════
+function renderAll() {
+  renderHome(); renderFiles(); renderUsers(); syncSelects();
+}
+
+loadS();
+renderAll();
+scheduleNotif();
+</script>
+</body>
+</html>
